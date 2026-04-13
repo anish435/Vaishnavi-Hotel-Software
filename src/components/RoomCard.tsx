@@ -1,0 +1,124 @@
+'use client';
+
+import { Room, RoomStatus, Bill } from '@/types';
+import { cn } from '@/lib/utils';
+import { User, BedDouble, Star, Ban, Wrench, Clock, Receipt } from 'lucide-react';
+import RoomActionMenu from './RoomActionMenu';
+
+interface RoomCardProps {
+    room: Room;
+    currentCheckIn?: Bill;
+    onClick: () => void;
+}
+
+export default function RoomCard({ room, currentCheckIn, onClick }: RoomCardProps) {
+    const status = room.status;
+
+    // Status Styling Map - Backgrounds Only (Text is neutral)
+    // Adjusted opacity for "Keep only background" feel
+    const statusStyles: Record<RoomStatus, string> = {
+        AVAILABLE: "bg-green-500/10 dark:bg-green-500/10 border-green-200/20 dark:border-green-800/30 hover:bg-green-500/20",
+        OCCUPIED: "bg-red-500/10 dark:bg-red-500/10 border-red-200/20 dark:border-red-800/30 hover:bg-red-500/20 shadow-[0_0_15px_-3px_rgba(239,68,68,0.1)]",
+        NOT_READY: "bg-orange-500/10 dark:bg-orange-500/10 border-orange-200/20 dark:border-orange-800/30 hover:bg-orange-500/20",
+        MAINTENANCE: "bg-zinc-500/10 dark:bg-zinc-500/10 border-zinc-200/20 dark:border-zinc-800/30 hover:bg-zinc-500/20",
+        BLOCKED: "bg-purple-500/10 dark:bg-purple-500/10 border-purple-200/20 dark:border-purple-800/30 hover:bg-purple-500/20",
+    };
+
+    const statusBadgeColors: Record<RoomStatus, string> = {
+        AVAILABLE: "bg-green-500 text-white border-transparent",
+        OCCUPIED: "bg-red-500 text-white border-transparent shadow-md shadow-red-500/20",
+        NOT_READY: "bg-orange-500 text-white border-transparent",
+        MAINTENANCE: "bg-zinc-500 text-white border-transparent",
+        BLOCKED: "bg-purple-500 text-white border-transparent",
+    };
+
+    const iconColors: Record<RoomStatus, string> = {
+        AVAILABLE: "text-green-600 dark:text-green-400",
+        OCCUPIED: "text-red-600 dark:text-red-400",
+        NOT_READY: "text-orange-600 dark:text-orange-400",
+        MAINTENANCE: "text-zinc-500",
+        BLOCKED: "text-purple-600 dark:text-purple-400",
+    };
+
+    return (
+        <div
+            onClick={onClick}
+            className={cn(
+                "relative p-5 rounded-2xl border transition-all duration-300 cursor-pointer group hover:scale-[1.02] backdrop-blur-sm",
+                statusStyles[status]
+            )}
+        >
+            <div className="flex justify-between items-start mb-4">
+                <div>
+                    <h3 className="text-2xl font-bold tracking-tight text-zinc-800 dark:text-zinc-100">
+                        {room.number}
+                    </h3>
+                    <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mt-1">{room.type}</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <div className={cn(
+                        "px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-sm border",
+                        statusBadgeColors[status]
+                    )}>
+                        {status.replace('_', ' ')}
+                    </div>
+
+                    <RoomActionMenu room={room} />
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                {/* Decorative Icons based on Type */}
+                <div className={cn("flex gap-2 opacity-80", iconColors[status])}>
+                    {room.type === 'SINGLE' && <User size={16} />}
+                    {room.type === 'EXECUTIVE' && <><User size={16} /><BedDouble size={16} /></>}
+                    {room.type === 'PREMIUM' && <><User size={16} /><BedDouble size={16} /><Star size={16} /></>}
+                </div>
+
+                {/* Status Specific Content - Keep text neutral for readability */}
+                {status === 'AVAILABLE' && (
+                    <div className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                        Ready for Check-In
+                    </div>
+                )}
+
+                {status === 'OCCUPIED' && (
+                    <div className="mt-2 text-sm text-zinc-900 dark:text-zinc-100">
+                        <div className="text-xs uppercase mb-1 text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                            <Receipt size={12} />
+                            Current Bill
+                        </div>
+                        <div className="font-bold text-xl">
+                            ₹{currentCheckIn ? currentCheckIn.totalAmount : '0'}
+                            <span className="text-xs font-medium opacity-60 ml-1 font-normal text-zinc-500">
+                                {currentCheckIn && currentCheckIn.items.length > 0 ? `(${currentCheckIn.items.length} items)` : ''}
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                {status === 'NOT_READY' && (
+                    <div className="text-sm font-medium flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+                        <Clock size={16} /> Cleaning...
+                    </div>
+                )}
+
+                {status === 'MAINTENANCE' && (
+                    <div className="text-sm font-medium flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+                        <Wrench size={16} /> Repairing
+                    </div>
+                )}
+
+                {status === 'BLOCKED' && (
+                    <div className="text-sm font-medium flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+                        <Ban size={16} /> Do Not Book
+                    </div>
+                )}
+            </div>
+
+            {/* Hover Effect Light */}
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+        </div>
+    );
+}
