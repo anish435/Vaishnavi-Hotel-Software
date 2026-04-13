@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
-import { Moon, Sun, LayoutGrid, Clock, BarChart3, FileText, Package, Users } from 'lucide-react';
+import { Moon, Sun, LayoutGrid, Clock, BarChart3, FileText, Package, Users, LogOut } from 'lucide-react';
 import CheckoutReminders from './CheckoutReminders';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import LoginPage from './auth/LoginPage';
 
 export default function ClientLayout({
     children,
@@ -16,9 +19,33 @@ export default function ClientLayout({
     const { theme, toggleTheme } = useAppStore();
     const [mounted, setMounted] = useState(false);
     const pathname = usePathname();
+    
+    // Auth State
+    const [user, setUser] = useState<User | null>(null);
+    const [authLoading, setAuthLoading] = useState(true);
 
     useEffect(() => {
         setMounted(true);
+        const AUTHORIZED_EMAIL = process.env.NEXT_PUBLIC_AUTHORIZED_EMAIL || "anishkotikalapudi1@gmail.com";
+
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+            if (currentUser) {
+                // Check if they came from Google
+                const isGoogle = currentUser.providerData.some(p => p.providerId === 'google.com');
+                
+                if (isGoogle && currentUser.email !== AUTHORIZED_EMAIL) {
+                    await signOut(auth);
+                    localStorage.setItem('authError', 'Access denied. Unauthorized account.');
+                    setUser(null);
+                    setAuthLoading(false);
+                    return;
+                }
+            }
+            
+            setUser(currentUser);
+            setAuthLoading(false);
+        });
+        return () => unsubscribe();
     }, []);
 
     useEffect(() => {
@@ -28,8 +55,17 @@ export default function ClientLayout({
     }, [theme]);
 
     // Prevent hydration mismatch
-    if (!mounted) {
-        return <body className="antialiased opacity-0">{children}</body>;
+    if (!mounted || authLoading) {
+        return <body className="antialiased opacity-0 bg-zinc-950">{children}</body>;
+    }
+
+    // Force Login Screen
+    if (!user) {
+        return (
+            <body className="antialiased bg-zinc-950">
+                <LoginPage />
+            </body>
+        );
     }
 
     return (
@@ -92,15 +128,27 @@ export default function ClientLayout({
                     <div className="p-4 border-t border-zinc-200 dark:border-zinc-800/50">
                         <div className="flex items-center justify-between pb-4">
                              <div className="flex items-center gap-3">
-                                 <div className="h-8 w-8 bg-blue-900/40 text-blue-500 rounded-full flex items-center justify-center font-bold text-xs border border-blue-500/20">A</div>
-                                 <div className="flex flex-col">
-                                     <span className="text-xs font-bold">Administrator</span>
-                                     <span className="text-[10px] text-zinc-500">admin</span>
+                                 {user.photoURL ? (
+                                    <img src={user.photoURL} alt="Profile" className="h-8 w-8 rounded-full shadow-sm" />
+                                 ) : (
+                                    <div className="h-8 w-8 bg-blue-900/40 text-blue-500 rounded-full flex items-center justify-center font-bold text-xs border border-blue-500/20">
+                                        {user.displayName?.charAt(0) || 'A'}
+                                    </div>
+                                 )}
+                                 <div className="flex flex-col overflow-hidden max-w-[120px]">
+                                     <span className="text-xs font-bold truncate">{user.displayName || 'Authorized User'}</span>
+                                     <span className="text-[10px] text-zinc-500 truncate">{user.email}</span>
                                  </div>
                              </div>
-                             <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-zinc-100">
-                                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                            </button>
+                             
+                             <div className="flex gap-1">
+                                <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-zinc-100" title="Toggle Theme">
+                                    {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+                                </button>
+                                <button onClick={() => signOut(auth)} className="p-2 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500 transition-colors" title="Logout">
+                                    <LogOut size={14} />
+                                </button>
+                             </div>
                         </div>
                     </div>
                 </aside>

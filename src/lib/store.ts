@@ -5,6 +5,7 @@ import { INITIAL_ROOMS } from './constants';
 import { addHours, parseISO, differenceInMinutes } from 'date-fns';
 import { db } from './firebase';
 import mockGuestsData from './mockGuests.json';
+import mockCheckoutsData from './mockCheckouts.json';
 import { collection, addDoc, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { generateUUID } from './utils';
 
@@ -26,6 +27,7 @@ interface AppState {
     checkOutRoom: (room: Room, customCheckOutTime?: string, paymentPayload?: Partial<CheckoutRecord>) => void;
     resetStore: () => void;
     seedMockGuests: (guests: Guest[]) => void;
+    seedMockCheckouts: () => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -244,6 +246,16 @@ export const useAppStore = create<AppState>()(
                 set((state) => ({
                     guests: [...state.guests, ...newGuests]
                 }));
+            },
+
+            seedMockCheckouts: () => {
+                set((state) => {
+                    const existingIds = new Set(state.checkouts.map(c => c.id));
+                    const toAdd = (mockCheckoutsData as CheckoutRecord[]).filter(c => !existingIds.has(c.id));
+                    return {
+                        checkouts: [...state.checkouts, ...toAdd]
+                    };
+                });
             },
         }),
         {

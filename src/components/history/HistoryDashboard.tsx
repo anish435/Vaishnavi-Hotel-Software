@@ -8,7 +8,7 @@ import BillDetailModal from './BillDetailModal';
 import { ArrowUpDown, Search, Filter } from 'lucide-react';
 
 export default function HistoryDashboard() {
-    const { checkouts, rooms } = useAppStore();
+    const { checkouts, rooms, seedMockCheckouts } = useAppStore();
     const [selectedBill, setSelectedBill] = useState<CheckoutRecord | null>(null);
 
     // Filters state
@@ -64,7 +64,13 @@ export default function HistoryDashboard() {
                     <h1 className="text-2xl font-bold tracking-tight mb-1">Sales History</h1>
                     <p className="text-sm text-zinc-500">Permanent cryptographic ledger of all checked-out bills.</p>
                 </div>
-                <div className="flex bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-lg">
+                <div className="flex bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-lg items-center gap-2">
+                    <button 
+                        onClick={() => seedMockCheckouts()} 
+                        className="px-4 py-1.5 text-sm font-bold bg-amber-500 text-white shadow-sm rounded-md hover:bg-amber-600 transition-colors"
+                    >
+                        Force Import PDF
+                    </button>
                     <button className="px-4 py-1.5 text-sm font-medium bg-white dark:bg-zinc-700 shadow-sm rounded-md">List View</button>
                     <button className="px-4 py-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">By Room</button>
                 </div>

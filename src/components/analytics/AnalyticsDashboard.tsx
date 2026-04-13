@@ -4,7 +4,7 @@ import { useAppStore } from '@/lib/store';
 import { useMemo, useState } from 'react';
 import { format, parseISO, isAfter, isBefore, subDays } from 'date-fns';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { IndianRupee, Users, TrendingUp, Calendar as CalIcon, Building2 } from 'lucide-react';
+import { IndianRupee, Users, TrendingUp, Calendar as CalIcon, Building2, FileText } from 'lucide-react';
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6'];
 

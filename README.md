@@ -33,8 +33,17 @@ The application actively combats missed checkouts using a globally injected `Che
 - Operators can choose to immediately **Extend** the physical stay (which re-calculates the final bill into the future), or **Snooze** the reminder entirely, pushing it to local persistent memory so it doesn't bother the operator until a specified fallback time.
 
 ### 4. ⚡ Local-First Synchronization
-Using Zustand configured with custom Local Storage persistence engines (`hms-storage-v2`), checking a guest in takes absolutely 0 milliseconds of network loading capability on the User Interface.
+Using Zustand configured with custom Local Storage persistence engines (`hms-storage-v4`), checking a guest in takes absolutely 0 milliseconds of network loading capability on the User Interface.
 Under the hood, background asynchronous threads handle Firebase integration—quietly closing out active documents, mutating Firestore room statuses to `OCCUPIED` or `AVAILABLE`, and pushing financial data heavily abstracted away from the user.
+
+### 5. 📊 Data-Driven Analytics & Cryptographic History
+The system boasts a massive **Immutable Ledger** mapping out every single checkout record ever performed globally.
+- **History Module**: Capable of slicing via Room, Date, Name, Payment Mode or Outstanding Balance in real-time.
+- **Analytics Dashboard**: Aggregates metadata into stunning Recharts graphical areas, breaking down Revenue metrics, Corporate Client densities, and localized Payment distributions for instantaneous visualization.
+- **Summary Reports**: A beautifully structured, black-and-white, print-ready CSS engine specifically built for A4 daily closure exports required by hotel auditors.
+
+### 6. 🔒 Enterprise Security & Graphical Welcome
+Equipped with strict zero-trust **Firebase Authentication**, the application entirely locks out unauthorized personnel via both Google Account and Manual Credential validation methods. It additionally features a stunning, performance-optimized Three.js generative Aurora Shader running silently at 60fps purely for operator aesthetic comfort on the main access screen.
 
 ---
 
