@@ -51,6 +51,7 @@ export default function CheckInModal({ room, isOpen, onClose }: CheckInModalProp
         rentPerDay: 0,
         numberOfPersons: 1,
         includeTax: false,
+        advancePaid: 0,
     });
 
     // Initialize form when room changes
@@ -80,6 +81,7 @@ export default function CheckInModal({ room, isOpen, onClose }: CheckInModalProp
                 gstNumber: '',
                 bookingId: '',
                 guestType: 'ONLINE',
+                advancePaid: 0,
             }));
         }
     }, [isOpen, room]);
@@ -223,6 +225,7 @@ export default function CheckInModal({ room, isOpen, onClose }: CheckInModalProp
             gstPercent: 5, // Fixed
             includeTax: formData.includeTax,
             extraGuests: Math.max(0, formData.numberOfPersons - (room?.type === 'SINGLE' ? 1 : 2)),
+            advancePaid: Number(formData.advancePaid),
         };
 
         checkInRoom(room.id, guest, checkInDetails);
@@ -618,6 +621,19 @@ export default function CheckInModal({ room, isOpen, onClose }: CheckInModalProp
                                     Includes ₹{computedExtraGuests * EXTRA_GUEST_PRICE} for {computedExtraGuests} extra guest(s)
                                 </div>
                             )}
+                        </div>
+
+                        {/* Advance Payment Control */}
+                        <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                            <label className="text-xs font-semibold text-zinc-500 mb-1 block">Advance Payment Received (₹)</label>
+                            <input
+                                type="number"
+                                min="0"
+                                className="w-full px-3 py-2 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-lg font-bold text-green-700 dark:text-green-500"
+                                value={formData.advancePaid || ''}
+                                onChange={e => setFormData({ ...formData, advancePaid: Number(e.target.value) })}
+                                placeholder="0"
+                            />
                         </div>
 
                     </div>

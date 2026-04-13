@@ -41,6 +41,7 @@ export interface CheckIn {
     gstPercent: number;
     includeTax: boolean;
     extraGuests: number;
+    advancePaid: number; // New field for History Epic
     status: 'ACTIVE' | 'CLOSED';
 }
 
@@ -60,13 +61,27 @@ export interface Bill {
 }
 
 export interface CheckoutRecord {
-    id: string;
-    roomNumber: string;
-    guestName: string;
-    phone: string;
-    checkInTime: string;
-    checkOutTime: string;
-    daysStayed: number;
-    totalAmount: number;
-    paymentMode?: string; // Phase 2 prep
+    id: string;              // 1. Bill No.
+    roomNumber: string;      // 2. Room No.
+    guestName: string;       // 3. Guest Name
+    guestStateCity: string;  // 4. State / City
+    companyGst: string;      // 5. Guest GST No.
+    companyName: string;     // 6. Company Name
+    checkInTime: string;     // 7 & 8. Check-in Date & Time (ISO String)
+    checkOutTime: string;    // 9 & 10. Checkout Date & Time (ISO String)
+    daysStayed: number;      // 11. Days Stayed
+    rentPerDay: number;      // 12. Per Day Rate (₹)
+    extraBedCharges: number; // 13. Extra Bed (₹)
+    totalRent: number;       // 14. Total Rent (₹) (Per Day x Days)
+    gstAmount: number;       // 15. GST Amount (₹)
+    grandTotal: number;      // 16. Grand Total (₹)
+    advance: number;         // 17. Advance (₹)
+    balance: number;         // 18. Balance (₹)
+    cash: number;            // 19. Cash (₹)
+    refund: number;          // 20. Refund (₹)
+    neft: number;            // 21. NEFT (₹)
+    creditCard: number;      // 22. Credit Card (₹)
+    btc: number;             // 23. B.T.C (₹)
+    paymentMode: string;     // 24. Primary Payment Mode (UPI / Cash / CR. CARD / NEFT / CREDIT)
+    notes?: string;          // 1.6 Additional editable remark field
 }

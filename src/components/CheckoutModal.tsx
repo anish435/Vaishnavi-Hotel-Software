@@ -20,6 +20,15 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
     const printRef = useRef<HTMLDivElement>(null);
     const [customEndDate, setCustomEndDate] = useState<string>('');
 
+    // Payment splits
+    const [payments, setPayments] = useState({
+        cash: 0,
+        neft: 0,
+        creditCard: 0,
+        btc: 0,
+    });
+    const [paymentMode, setPaymentMode] = useState<string>('Cash');
+
     useEffect(() => {
         if (isOpen) {
             setCustomEndDate(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
@@ -64,13 +73,43 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
 
     const taxAmount = checkIn.includeTax ? 0 : (subTotal * 0.05);
     const totalAmount = subTotal + taxAmount;
+    const roundedTotal = Math.round(totalAmount);
+    
+    // Balance calculation based on new phase 1 history requirements
+    const advance = checkIn.advancePaid || 0;
+    const balance = roundedTotal - advance;
+
+    const totalPaidNow = payments.cash + payments.neft + payments.creditCard + payments.btc;
+    const isPaymentMatching = totalPaidNow === balance;
+    const remainingToPay = balance - totalPaidNow;
+
+    // Refund logic (if advance is more than total amount)
+    const refund = balance < 0 ? Math.abs(balance) : 0;
+    const actualBalance = balance > 0 ? balance : 0;
 
     const handleConfirmCheckout = () => {
+        if (actualBalance > 0 && !isPaymentMatching && remainingToPay !== 0 && payments.btc === 0) {
+            if (!confirm(`Warning: The payment distributions (₹${totalPaidNow}) do not match the Balance (₹${actualBalance}). Continue?`)) {
+                return;
+            }
+        }
+
         // Compute final checkout date to write back to store/firebase
         const finalCheckOutTime = isNaN(endDate.getTime()) ? new Date() : endDate;
 
-        // 1. Checkout logic
-        checkOutRoom(room, finalCheckOutTime.toISOString());
+        // 1. Checkout logic (Phase 1 history payload inclusion)
+        checkOutRoom(room, finalCheckOutTime.toISOString(), {
+            advance,
+            balance: actualBalance,
+            cash: payments.cash,
+            refund,
+            neft: payments.neft,
+            creditCard: payments.creditCard,
+            btc: payments.btc,
+            paymentMode,
+            guestStateCity: guest.city || guest.address || 'N/A',
+            companyGst: checkIn.gstPercent > 0 ? 'GST_PRESENT' : '', // Placeholder mapped correctly in store later
+        });
 
         if (showPreview) {
             handlePrint ? handlePrint() : null;
@@ -156,10 +195,75 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
                                 </div>
 
                                 <div className="flex justify-between items-center pt-3 border-t border-zinc-200 dark:border-zinc-700 mt-2">
-                                    <span className="text-lg font-bold">Total Payable</span>
-                                    <span className="text-2xl font-bold text-green-600">₹{Math.round(totalAmount).toLocaleString()}</span>
+                                    <span className="text-lg font-bold">Grand Total</span>
+                                    <span className="text-xl font-bold">₹{roundedTotal.toLocaleString()}</span>
                                 </div>
+                                <div className="flex justify-between items-center text-blue-600">
+                                    <span className="font-medium">Less: Advance Paid</span>
+                                    <span className="font-mono font-bold">- ₹{advance.toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between items-center pt-2 border-t border-zinc-200 dark:border-zinc-700 text-red-600">
+                                    <span className="text-xl font-black">Balance Payable</span>
+                                    <span className="text-2xl font-black">₹{actualBalance.toLocaleString()}</span>
+                                </div>
+                                {refund > 0 && (
+                                     <div className="flex justify-between items-center text-green-600">
+                                         <span className="text-lg font-bold">Refund Due</span>
+                                         <span className="text-xl font-bold">₹{refund.toLocaleString()}</span>
+                                     </div>
+                                )}
                             </div>
+
+                            {/* Payment Settlement Module */}
+                            {actualBalance > 0 && (
+                                <div className="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-400 border-b border-zinc-100 dark:border-zinc-800 pb-2 mb-3">
+                                        Payment Settlement
+                                    </h3>
+                                    
+                                    <div className="grid grid-cols-2 gap-4 mb-4">
+                                        <div>
+                                            <label className="text-xs font-semibold text-zinc-500 block mb-1">Cash (₹)</label>
+                                            <input type="number" min="0" value={payments.cash || ''} onChange={e => setPayments(p => ({...p, cash: Number(e.target.value)}))} className="w-full px-2 py-1.5 border dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 rounded text-sm"/>
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-semibold text-zinc-500 block mb-1">NEFT / UPI (₹)</label>
+                                            <input type="number" min="0" value={payments.neft || ''} onChange={e => setPayments(p => ({...p, neft: Number(e.target.value)}))} className="w-full px-2 py-1.5 border dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 rounded text-sm"/>
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-semibold text-zinc-500 block mb-1">Credit Card (₹)</label>
+                                            <input type="number" min="0" value={payments.creditCard || ''} onChange={e => setPayments(p => ({...p, creditCard: Number(e.target.value)}))} className="w-full px-2 py-1.5 border dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 rounded text-sm"/>
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-semibold text-zinc-500 block mb-1">Bill To Company (B.T.C) (₹)</label>
+                                            <input type="number" min="0" value={payments.btc || ''} onChange={e => setPayments(p => ({...p, btc: Number(e.target.value)}))} className="w-full px-2 py-1.5 border dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 rounded text-sm"/>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between mt-2 pt-2 border-t dark:border-zinc-800">
+                                        <div>
+                                            <label className="text-xs font-semibold text-zinc-500 mb-1">Primary Mode</label>
+                                            <select value={paymentMode} onChange={e => setPaymentMode(e.target.value)} className="block w-32 border outline-none text-sm p-1 rounded bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700">
+                                                <option>Cash</option>
+                                                <option>UPI</option>
+                                                <option>Credit Card</option>
+                                                <option>NEFT</option>
+                                                <option>B.T.C</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div className="text-right">
+                                            {remainingToPay === 0 ? (
+                                                <span className="text-sm font-bold text-green-600 bg-green-50 dark:bg-green-900/30 px-2 py-1 rounded">Settled Fully</span>
+                                            ) : (
+                                                <span className={`text-sm font-bold px-2 py-1 rounded ${remainingToPay > 0 ? 'text-amber-600 bg-amber-50 dark:bg-amber-900/30' : 'text-purple-600 bg-purple-50 dark:bg-purple-900/30'}`}>
+                                                    {Math.abs(remainingToPay)} {remainingToPay > 0 ? 'Remaining' : 'Overpaid'}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <div className="flex justify-center">

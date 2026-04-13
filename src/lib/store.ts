@@ -23,7 +23,7 @@ interface AppState {
     toggleTheme: () => void;
     checkInRoom: (roomId: string, guest: Guest, checkInDetails: Omit<CheckIn, 'id' | 'roomId' | 'guestId' | 'status'>) => void;
     updateRoomStatus: (roomId: string, status: RoomStatus) => void;
-    checkOutRoom: (room: Room, customCheckOutTime?: string) => void;
+    checkOutRoom: (room: Room, customCheckOutTime?: string, paymentPayload?: Partial<CheckoutRecord>) => void;
     resetStore: () => void;
     seedMockGuests: (guests: Guest[]) => void;
 }
@@ -151,7 +151,7 @@ export const useAppStore = create<AppState>()(
                 }
             },
 
-            checkOutRoom: async (room, customCheckOutTime) => {
+            checkOutRoom: async (room, customCheckOutTime, paymentPayload) => {
                 const state = get();
                 // Find Active Checkin
                 const checkIn = state.checkIns.find(c => c.roomId === room.id && c.status === 'ACTIVE');
@@ -189,11 +189,26 @@ export const useAppStore = create<AppState>()(
                     id: generateUUID(),
                     roomNumber: room.number,
                     guestName: guest?.name || 'Unknown',
-                    phone: guest?.phone1 || '',
+                    guestStateCity: paymentPayload?.guestStateCity || guest?.city || guest?.address || 'N/A',
+                    companyGst: paymentPayload?.companyGst || (checkIn.gstPercent > 0 ? 'GST_APPLIED' : 'N/A'),
+                    companyName: guest?.companyName || 'Individual',
                     checkInTime: checkIn.checkInDate,
                     checkOutTime: safeEndDate.toISOString(),
                     daysStayed: days,
-                    totalAmount: Math.round(totalAmount),
+                    rentPerDay: checkIn.rentPerDay,
+                    extraBedCharges: extraGuestTotal,
+                    totalRent: baseTotal,
+                    gstAmount: tax,
+                    grandTotal: Math.round(totalAmount),
+                    advance: paymentPayload?.advance || 0,
+                    balance: paymentPayload?.balance || 0,
+                    cash: paymentPayload?.cash || 0,
+                    refund: paymentPayload?.refund || 0,
+                    neft: paymentPayload?.neft || 0,
+                    creditCard: paymentPayload?.creditCard || 0,
+                    btc: paymentPayload?.btc || 0,
+                    paymentMode: paymentPayload?.paymentMode || 'Cash',
+                    notes: '',
                 };
 
                 // Local Update
@@ -232,7 +247,7 @@ export const useAppStore = create<AppState>()(
             },
         }),
         {
-            name: 'hms-storage-v3',
+            name: 'hms-storage-v4',
             version: 1,
         }
     )
