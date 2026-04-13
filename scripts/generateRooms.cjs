@@ -14,9 +14,10 @@ for (let floor = 1; floor <= 10; floor++) {
         let formattedI = i < 10 ? `0${i}` : `${i}`;
         const roomNumber = `${floor}${formattedI}`;
         
-        let type = 'SINGLE';
-        if (i >= 5 && i <= 8) type = 'EXECUTIVE';
-        if (i > 8) type = 'PREMIUM';
+        let type = 'PREMIUM';
+        const lastDigit = i % 10;
+        if (lastDigit === 5) type = 'SINGLE';
+        if (lastDigit === 1 || lastDigit === 4) type = 'EXECUTIVE';
 
         rooms.push({
             id: roomNumber,

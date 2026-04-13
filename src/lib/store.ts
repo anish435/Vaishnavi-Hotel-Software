@@ -23,7 +23,7 @@ interface AppState {
     toggleTheme: () => void;
     checkInRoom: (roomId: string, guest: Guest, checkInDetails: Omit<CheckIn, 'id' | 'roomId' | 'guestId' | 'status'>) => void;
     updateRoomStatus: (roomId: string, status: RoomStatus) => void;
-    checkOutRoom: (room: Room) => void;
+    checkOutRoom: (room: Room, customCheckOutTime?: string) => void;
     resetStore: () => void;
     seedMockGuests: (guests: Guest[]) => void;
 }
@@ -151,7 +151,7 @@ export const useAppStore = create<AppState>()(
                 }
             },
 
-            checkOutRoom: async (room) => {
+            checkOutRoom: async (room, customCheckOutTime) => {
                 const state = get();
                 // Find Active Checkin
                 const checkIn = state.checkIns.find(c => c.roomId === room.id && c.status === 'ACTIVE');
@@ -161,9 +161,12 @@ export const useAppStore = create<AppState>()(
 
                 // Calculate Duration & Cost using Minutes and 1-hour grace period
                 const startDate = parseISO(checkIn.checkInDate);
-                const endDate = new Date();
+                const endDate = customCheckOutTime ? parseISO(customCheckOutTime) : new Date();
                 
-                const totalMinutes = differenceInMinutes(endDate, startDate);
+                // fallback to exactly now if invalid
+                const safeEndDate = isNaN(endDate.getTime()) ? new Date() : endDate;
+
+                const totalMinutes = differenceInMinutes(safeEndDate, startDate);
                 let days = Math.floor(totalMinutes / (24 * 60));
                 const remainderMinutes = totalMinutes % (24 * 60);
 
@@ -188,7 +191,7 @@ export const useAppStore = create<AppState>()(
                     guestName: guest?.name || 'Unknown',
                     phone: guest?.phone1 || '',
                     checkInTime: checkIn.checkInDate,
-                    checkOutTime: endDate.toISOString(),
+                    checkOutTime: safeEndDate.toISOString(),
                     daysStayed: days,
                     totalAmount: Math.round(totalAmount),
                 };
@@ -212,7 +215,7 @@ export const useAppStore = create<AppState>()(
                     await addDoc(collection(db, 'checkouts'), checkoutRecord);
 
                     // 2. Update status of CheckIn doc
-                    await updateDoc(doc(db, 'checkins', checkIn.id), { status: 'CLOSED', checkOutTime: endDate.toISOString() });
+                    await updateDoc(doc(db, 'checkins', checkIn.id), { status: 'CLOSED', checkOutTime: safeEndDate.toISOString() });
 
                     // 3. Update Room Status
                     await updateDoc(doc(db, 'rooms', room.id), { status: 'AVAILABLE', currentCheckIn: null });
@@ -229,7 +232,7 @@ export const useAppStore = create<AppState>()(
             },
         }),
         {
-            name: 'hms-storage-v2',
+            name: 'hms-storage-v3',
             version: 1,
         }
     )

@@ -2,8 +2,8 @@
 
 import { useAppStore } from '@/lib/store';
 import RoomCard from './RoomCard';
-import { Room } from '@/types';
-import { FLOORS } from '@/lib/constants';
+import { Room, RoomType } from '@/types';
+import { ROOM_PRICES } from '@/lib/constants';
 
 interface RoomGridProps {
     onCheckIn: (room: Room) => void;
@@ -20,31 +20,27 @@ export default function RoomGrid({ onCheckIn }: RoomGridProps) {
 
     return (
         <div className="space-y-12">
-            {FLOORS.map((floor) => {
-                const floorRooms = rooms.filter(r => r.floor === floor);
-                if (floorRooms.length === 0) return null;
+            {(['PREMIUM', 'EXECUTIVE', 'SINGLE'] as const).map((category, index) => {
+                const categoryRooms = rooms.filter(r => r.type === category);
+                if (categoryRooms.length === 0) return null;
 
                 return (
-                    <div key={floor} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${floor * 100}ms` }}>
+                    <div key={category} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both" style={{ animationDelay: `${index * 100}ms` }}>
                         <h2 className="text-lg font-medium text-zinc-400 mb-4 px-1 flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-zinc-600"></span>
-                            Floor {floor}
+                            {category} ROOMS
                         </h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                            {floorRooms.map((room) => {
+                            {categoryRooms.map((room) => {
                                 const activeCheckIn = room.status === 'OCCUPIED'
                                     ? checkIns.find(c => c.roomId === room.id && c.status === 'ACTIVE')
-                                    : undefined;
-
-                                const activeBill = activeCheckIn
-                                    ? bills.find(b => b.checkInId === activeCheckIn.id)
                                     : undefined;
 
                                 return (
                                     <RoomCard
                                         key={room.id}
                                         room={room}
-                                        currentCheckIn={activeBill}
+                                        activeCheckIn={activeCheckIn}
                                         onClick={() => handleRoomClick(room)}
                                     />
                                 );

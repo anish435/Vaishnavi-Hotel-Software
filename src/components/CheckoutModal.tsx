@@ -4,7 +4,7 @@ import { useAppStore } from '@/lib/store';
 import { Room } from '@/types';
 import { X, LogOut, Receipt, Printer, ArrowLeft } from 'lucide-react';
 import { differenceInCalendarDays, differenceInMinutes, parseISO, format } from 'date-fns';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { BillInvoice } from './BillInvoice';
 
@@ -18,6 +18,13 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
     const { checkIns, guests, checkOutRoom } = useAppStore();
     const [showPreview, setShowPreview] = useState(false);
     const printRef = useRef<HTMLDivElement>(null);
+    const [customEndDate, setCustomEndDate] = useState<string>('');
+
+    useEffect(() => {
+        if (isOpen) {
+            setCustomEndDate(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+        }
+    }, [isOpen]);
 
     const handlePrint = useReactToPrint({
         contentRef: printRef,
@@ -35,9 +42,13 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
 
     // Calculations
     const startDate = parseISO(checkIn.checkInDate);
-    const endDate = new Date();
+    // Use custom endDate from input if available, else fallback to exactly now
+    const endDate = customEndDate ? parseISO(customEndDate) : new Date();
     
-    const totalMinutes = differenceInMinutes(endDate, startDate);
+    // If the input date is totally invalid, default back softly
+    const safeEndDate = isNaN(endDate.getTime()) ? new Date() : endDate;
+
+    const totalMinutes = differenceInMinutes(safeEndDate, startDate);
     let days = Math.floor(totalMinutes / (24 * 60));
     const remainderMinutes = totalMinutes % (24 * 60);
 
@@ -55,13 +66,12 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
     const totalAmount = subTotal + taxAmount;
 
     const handleConfirmCheckout = () => {
-        // 1. Checkout logic
-        checkOutRoom(room);
+        // Compute final checkout date to write back to store/firebase
+        const finalCheckOutTime = isNaN(endDate.getTime()) ? new Date() : endDate;
 
-        // 2. Auto Print / Download (Optional, user asked for it after verify)
-        // But since logic closes modal, we should probably print first or allow reprint?
-        // User flow: Preview -> Confirm -> Download.
-        // So we can trigger print here if we were in preview mode, but let's stick to explicit print button in preview.
+        // 1. Checkout logic
+        checkOutRoom(room, finalCheckOutTime.toISOString());
+
         if (showPreview) {
             handlePrint ? handlePrint() : null;
         }
@@ -109,9 +119,16 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
                                     <label className="text-xs font-semibold text-zinc-500 uppercase">Check In</label>
                                     <p className="text-sm font-medium">{format(startDate, 'dd MMM yyyy, hh:mm a')}</p>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-semibold text-zinc-500 uppercase">Check Out (Now)</label>
-                                    <p className="text-sm font-medium">{format(endDate, 'dd MMM yyyy, hh:mm a')}</p>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-zinc-500 uppercase flex items-center justify-between">
+                                        Check Out (Edit Actual)
+                                    </label>
+                                    <input
+                                        type="datetime-local"
+                                        className="w-full text-sm font-medium bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                                        value={customEndDate}
+                                        onChange={(e) => setCustomEndDate(e.target.value)}
+                                    />
                                 </div>
                             </div>
 
@@ -153,7 +170,7 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
                                     room={room}
                                     guest={guest}
                                     checkIn={checkIn}
-                                    checkoutDate={endDate}
+                                    checkoutDate={safeEndDate}
                                     days={days}
                                     totalAmount={totalAmount}
                                 />

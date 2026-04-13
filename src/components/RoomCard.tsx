@@ -1,17 +1,18 @@
 'use client';
 
-import { Room, RoomStatus, Bill } from '@/types';
+import { Room, RoomStatus, CheckIn } from '@/types';
 import { cn } from '@/lib/utils';
 import { User, BedDouble, Star, Ban, Wrench, Clock, Receipt } from 'lucide-react';
 import RoomActionMenu from './RoomActionMenu';
+import { differenceInMinutes, parseISO } from 'date-fns';
 
 interface RoomCardProps {
     room: Room;
-    currentCheckIn?: Bill;
+    activeCheckIn?: CheckIn;
     onClick: () => void;
 }
 
-export default function RoomCard({ room, currentCheckIn, onClick }: RoomCardProps) {
+export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps) {
     const status = room.status;
 
     // Status Styling Map - Backgrounds Only (Text is neutral)
@@ -39,6 +40,21 @@ export default function RoomCard({ room, currentCheckIn, onClick }: RoomCardProp
         MAINTENANCE: "text-zinc-500",
         BLOCKED: "text-purple-600 dark:text-purple-400",
     };
+
+    let runningBill = 0;
+    if (status === 'OCCUPIED' && activeCheckIn) {
+        const totalMinutes = differenceInMinutes(new Date(), parseISO(activeCheckIn.checkInDate));
+        let days = Math.floor(totalMinutes / (24 * 60));
+        const rem = totalMinutes % (24 * 60);
+        if (days <= 0) days = 1;
+        else if (rem > 60) days += 1; // 1-hour grace
+
+        const rent = activeCheckIn.rentPerDay * days;
+        const extra = (activeCheckIn.extraGuests * 500) * days;
+        const sub = rent + extra;
+        const tax = activeCheckIn.includeTax ? 0 : (sub * 0.05);
+        runningBill = Math.round(sub + tax);
+    }
 
     return (
         <div
@@ -90,9 +106,9 @@ export default function RoomCard({ room, currentCheckIn, onClick }: RoomCardProp
                             Current Bill
                         </div>
                         <div className="font-bold text-xl">
-                            ₹{currentCheckIn ? currentCheckIn.totalAmount : '0'}
+                            ₹{runningBill.toLocaleString()}
                             <span className="text-xs font-medium opacity-60 ml-1 font-normal text-zinc-500">
-                                {currentCheckIn && currentCheckIn.items.length > 0 ? `(${currentCheckIn.items.length} items)` : ''}
+                                {activeCheckIn?.includeTax ? '(Inc. Tax)' : '(+ Tax)'}
                             </span>
                         </div>
                     </div>

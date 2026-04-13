@@ -18,9 +18,9 @@ export const INITIAL_ROOMS: Room[] = [];
 FLOORS.forEach((floor) => {
     for (let i = 1; i <= ROOMS_PER_FLOOR; i++) {
         const roomNumber = `${floor}0${i}`;
-        let type: RoomType = 'SINGLE';
-        if (i === 3 || i === 4) type = 'EXECUTIVE';
-        if (i === 5) type = 'PREMIUM';
+        let type: RoomType = 'PREMIUM';
+        if (i === 5) type = 'SINGLE';
+        if (i === 1 || i === 4) type = 'EXECUTIVE';
 
         INITIAL_ROOMS.push({
             id: roomNumber,
