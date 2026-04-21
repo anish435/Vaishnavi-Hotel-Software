@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Room, RoomStatus, CheckIn } from '@/types';
 import { cn } from '@/lib/utils';
 import { User, BedDouble, Star, Ban, Wrench, Clock, Receipt } from 'lucide-react';
 import RoomActionMenu from './RoomActionMenu';
 import { differenceInMinutes, parseISO } from 'date-fns';
+import { useAppStore } from '@/lib/store';
 
 interface RoomCardProps {
     room: Room;
@@ -13,7 +16,9 @@ interface RoomCardProps {
 }
 
 export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps) {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const status = room.status;
+    const extraGuestPrice = useAppStore((s) => s.extraGuestPrice);
 
     // Status Styling Map - Backgrounds Only (Text is neutral)
     // Adjusted opacity for "Keep only background" feel
@@ -50,7 +55,7 @@ export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps
         else if (rem > 60) days += 1; // 1-hour grace
 
         const rent = activeCheckIn.rentPerDay * days;
-        const extra = (activeCheckIn.extraGuests * 500) * days;
+        const extra = (activeCheckIn.extraGuests * extraGuestPrice) * days;
         const sub = rent + extra;
         const tax = activeCheckIn.includeTax ? 0 : (sub * 0.05);
         runningBill = Math.round(sub + tax);
@@ -61,6 +66,7 @@ export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps
             onClick={onClick}
             className={cn(
                 "relative p-5 rounded-2xl border transition-all duration-300 cursor-pointer group hover:scale-[1.02] backdrop-blur-sm",
+                isMenuOpen ? "z-50" : "z-10",
                 statusStyles[status]
             )}
         >
@@ -80,7 +86,7 @@ export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps
                         {status.replace('_', ' ')}
                     </div>
 
-                    <RoomActionMenu room={room} />
+                    <RoomActionMenu room={room} onOpenChange={setIsMenuOpen} />
                 </div>
             </div>
 
@@ -108,7 +114,7 @@ export default function RoomCard({ room, activeCheckIn, onClick }: RoomCardProps
                         <div className="font-bold text-xl">
                             ₹{runningBill.toLocaleString()}
                             <span className="text-xs font-medium opacity-60 ml-1 font-normal text-zinc-500">
-                                {activeCheckIn?.includeTax ? '(Inc. Tax)' : '(+ Tax)'}
+                                {activeCheckIn?.includeTax ? '(Inc. Tax)' : ''}
                             </span>
                         </div>
                     </div>

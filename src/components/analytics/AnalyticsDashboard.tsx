@@ -1,6 +1,7 @@
 'use client';
 
 import { useAppStore } from '@/lib/store';
+import { SAMPLE_DATE_RANGE } from '@/lib/sampleData';
 import { useMemo, useState } from 'react';
 import { format, parseISO, isAfter, isBefore, subDays } from 'date-fns';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -11,8 +12,8 @@ const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6'];
 export default function AnalyticsDashboard() {
     const { checkouts, rooms } = useAppStore();
     const [dateRange, setDateRange] = useState({
-        from: format(subDays(new Date(), 30), 'yyyy-MM-dd'),
-        to: format(new Date(), 'yyyy-MM-dd')
+        from: SAMPLE_DATE_RANGE.from || format(subDays(new Date(), 30), 'yyyy-MM-dd'),
+        to: SAMPLE_DATE_RANGE.to || format(new Date(), 'yyyy-MM-dd')
     });
 
     // 1. Filter Checkouts By Date Range

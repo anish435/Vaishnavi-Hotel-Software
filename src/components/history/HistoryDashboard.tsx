@@ -45,8 +45,8 @@ export default function HistoryDashboard() {
             return true;
         })
         .sort((a, b) => {
-            let valA = a[sortField];
-            let valB = b[sortField];
+            const valA = a[sortField];
+            const valB = b[sortField];
             
             if (typeof valA === 'string' && typeof valB === 'string') {
                 return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
@@ -69,7 +69,7 @@ export default function HistoryDashboard() {
                         onClick={() => seedMockCheckouts()} 
                         className="px-4 py-1.5 text-sm font-bold bg-amber-500 text-white shadow-sm rounded-md hover:bg-amber-600 transition-colors"
                     >
-                        Force Import PDF
+                        Reload Sample Data
                     </button>
                     <button className="px-4 py-1.5 text-sm font-medium bg-white dark:bg-zinc-700 shadow-sm rounded-md">List View</button>
                     <button className="px-4 py-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">By Room</button>

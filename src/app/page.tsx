@@ -46,6 +46,7 @@ export default function Home() {
 
       {/* Modals */}
       <CheckInModal
+        key={selectedRoom?.id ?? 'check-in-modal'}
         room={selectedRoom}
         isOpen={isCheckInOpen}
         onClose={closeModals}

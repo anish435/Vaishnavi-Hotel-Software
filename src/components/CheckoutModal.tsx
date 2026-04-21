@@ -16,6 +16,7 @@ interface CheckoutModalProps {
 
 export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalProps) {
     const { checkIns, guests, checkOutRoom } = useAppStore();
+    const extraGuestPrice = useAppStore((s) => s.extraGuestPrice);
     const [showPreview, setShowPreview] = useState(false);
     const printRef = useRef<HTMLDivElement>(null);
     const [customEndDate, setCustomEndDate] = useState<string>('');
@@ -46,8 +47,18 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
     const checkIn = checkIns.find(c => c.roomId === room.id && c.status === 'ACTIVE');
     if (!checkIn) return null;
 
-    const guest = guests.find(g => g.id === checkIn.guestId);
-    if (!guest) return null;
+    const guest = guests.find(g => g.id === checkIn.guestId) || {
+        id: checkIn.guestId,
+        name: 'Unknown Guest',
+        phone1: 'N/A',
+        address: '',
+        city: '',
+        nationality: 'INDIAN',
+        isForeigner: false,
+        idProofType: 'N/A',
+        idProofNumber: '',
+        companyName: '',
+    } as any;
 
     // Calculations
     const startDate = parseISO(checkIn.checkInDate);
@@ -68,7 +79,7 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
     }
 
     const rentAmount = checkIn.rentPerDay * days;
-    const extraGuestAmount = (checkIn.extraGuests * 500) * days;
+    const extraGuestAmount = (checkIn.extraGuests * extraGuestPrice) * days;
     const subTotal = rentAmount + extraGuestAmount;
 
     const taxAmount = checkIn.includeTax ? 0 : (subTotal * 0.05);
@@ -122,7 +133,7 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
 
             {/* Container adapts based on view */}
-            <div className={`bg-white dark:bg-zinc-900 w-full ${showPreview ? 'max-w-4xl h-[90vh]' : 'max-w-2xl'} rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col transition-all duration-300`}>
+            <div className={`bg-white dark:bg-zinc-900 w-full ${showPreview ? 'max-w-4xl h-[90vh]' : 'max-w-2xl max-h-[90vh]'} rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col transition-all duration-300`}>
 
                 {/* Header */}
                 <div className="px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50 dark:bg-zinc-900/50">
@@ -303,12 +314,20 @@ export default function CheckoutModal({ room, isOpen, onClose }: CheckoutModalPr
 
                     <div className="flex gap-3">
                         {!showPreview && (
-                            <button
-                                onClick={() => setShowPreview(true)}
-                                className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-500/20 flex items-center gap-2"
-                            >
-                                <Printer size={18} /> Preview Bill
-                            </button>
+                            <>
+                                <button
+                                    onClick={handleConfirmCheckout}
+                                    className="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-2"
+                                >
+                                    <LogOut size={18} /> Checkout Without Bill
+                                </button>
+                                <button
+                                    onClick={() => setShowPreview(true)}
+                                    className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-500/20 flex items-center gap-2"
+                                >
+                                    <Printer size={18} /> Preview & Print Bill
+                                </button>
+                            </>
                         )}
 
                         {showPreview && (

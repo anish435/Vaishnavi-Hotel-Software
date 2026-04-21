@@ -11,7 +11,7 @@ export interface Room {
     status: RoomStatus;
 }
 
-export type GuestType = 'ONLINE' | 'RESERVATION' | 'HOUSE_GUEST';
+export type GuestType = 'W/I' | 'ONLINE' | 'RESERVATION' | 'HOUSE GUEST';
 
 export interface Guest {
     id: string;
@@ -84,4 +84,32 @@ export interface CheckoutRecord {
     btc: number;             // 23. B.T.C (₹)
     paymentMode: string;     // 24. Primary Payment Mode (UPI / Cash / CR. CARD / NEFT / CREDIT)
     notes?: string;          // 1.6 Additional editable remark field
+}
+
+export interface CreditClearanceTransaction {
+    id: string;              // Receipt No
+    billId: string;          // Bill No
+    date: string;            // ISO String
+    amountCleared: number;
+    discount: number;
+    paymentMode: string;
+    remarks: string;
+}
+
+export interface AdvanceBooking {
+    id: string;
+    guestName: string;
+    phone: string;
+    address: string;
+    idProofType: string;
+    idProofNumber: string;
+    checkInDate: string; // ISO Time
+    days: number;
+    roomsCount: number;
+    roomType: string;
+    assignedRoomNo?: string;
+    advancePaid: number;
+    advanceDate: string; // ISO Time
+    paymentMode: string;
+    status: 'PENDING' | 'CHECKED_IN' | 'CANCELLED';
 }

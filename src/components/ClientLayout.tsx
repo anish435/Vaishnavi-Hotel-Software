@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
-import { Moon, Sun, LayoutGrid, Clock, BarChart3, FileText, Package, Users, LogOut } from 'lucide-react';
+import { Moon, Sun, LayoutGrid, Clock, BarChart3, FileText, Package, Users, LogOut, CreditCard, Calendar, CalendarClock, Lock, Receipt } from 'lucide-react';
 import CheckoutReminders from './CheckoutReminders';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -16,9 +16,10 @@ export default function ClientLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { theme, toggleTheme } = useAppStore();
+    const { theme, toggleTheme, advanceBookings } = useAppStore();
     const [mounted, setMounted] = useState(false);
     const pathname = usePathname();
+    const [advanceNotifications, setAdvanceNotifications] = useState<string[]>([]);
     
     // Auth State
     const [user, setUser] = useState<User | null>(null);
@@ -53,6 +54,21 @@ export default function ClientLayout({
         root.classList.remove('light', 'dark');
         root.classList.add(theme);
     }, [theme]);
+
+    // Advance Booking Scanner
+    useEffect(() => {
+        if (!advanceBookings) return;
+        const tomorrowBookings = advanceBookings.filter(b => {
+             if (b.status !== 'PENDING') return false;
+             try {
+                 const diff = Math.ceil((new Date(b.checkInDate).getTime() - new Date().getTime()) / (1000 * 3600 * 24));
+                 return diff === 1; // Exactly tomorrow
+             } catch(e) { return false; }
+        });
+        if (tomorrowBookings.length > 0) {
+            setAdvanceNotifications(tomorrowBookings.map(b => `${b.guestName} checking in tomorrow (${b.roomsCount}x ${b.roomType}).`));
+        }
+    }, [advanceBookings]);
 
     // Prevent hydration mismatch
     if (!mounted || authLoading) {
@@ -113,10 +129,45 @@ export default function ClientLayout({
                             <FileText size={18} className={pathname?.includes('/reports') ? 'text-blue-600 dark:text-blue-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
                             Summary Report
                         </Link>
+                        <Link 
+                            href="/credit/bills" 
+                            className={cn("flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group", pathname === '/credit/bills' ? 'bg-blue-600/10 text-blue-600 dark:text-blue-500' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/50')}
+                        >
+                            <Receipt size={18} className={pathname === '/credit/bills' ? 'text-blue-600 dark:text-blue-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
+                            Credit Bills
+                        </Link>
+                        <Link 
+                            href="/credit" 
+                            className={cn("flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group", pathname === '/credit' ? 'bg-blue-600/10 text-blue-600 dark:text-blue-500' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/50')}
+                        >
+                            <CreditCard size={18} className={pathname === '/credit' ? 'text-blue-600 dark:text-blue-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
+                            Credit Clearances
+                        </Link>
+                        <Link 
+                            href="/registers" 
+                            className={cn("flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group", pathname?.includes('/registers') ? 'bg-blue-600/10 text-blue-600 dark:text-blue-500' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/50')}
+                        >
+                            <Calendar size={18} className={pathname?.includes('/registers') ? 'text-blue-600 dark:text-blue-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
+                            Registers
+                        </Link>
+                        <Link 
+                            href="/advance" 
+                            className={cn("flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group", pathname?.includes('/advance') ? 'bg-blue-600/10 text-blue-600 dark:text-blue-500' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/50')}
+                        >
+                            <CalendarClock size={18} className={pathname?.includes('/advance') ? 'text-blue-600 dark:text-blue-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
+                            Advance Booking
+                        </Link>
                         
                         <div className="pt-6 pb-2">
                             <span className="px-3 text-xs font-bold uppercase tracking-wider text-zinc-400">Admin</span>
                         </div>
+                        <Link 
+                            href="/admin/tariffs" 
+                            className={cn("flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group", pathname?.includes('/admin') ? 'bg-red-600/10 text-red-600 dark:text-red-500' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/50')}
+                        >
+                            <Lock size={18} className={pathname?.includes('/admin') ? 'text-red-600 dark:text-red-500' : 'text-zinc-400 group-hover:text-zinc-500'} />
+                            Tariff Management
+                        </Link>
                         <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 cursor-not-allowed opacity-50">
                             <Package size={18} /> Inventory (Phase 2)
                         </div>
@@ -159,6 +210,18 @@ export default function ClientLayout({
                         {children}
                     </main>
                     <CheckoutReminders />
+                    
+                    {/* Advance Booking Notifications */}
+                    {advanceNotifications.length > 0 && (
+                        <div className="absolute top-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none">
+                            {advanceNotifications.map((msg, i) => (
+                                <div key={i} className="bg-emerald-600 shadow-2xl rounded-lg p-4 font-semibold text-white animate-in slide-in-from-right-10 pointer-events-auto flex items-center gap-3">
+                                    <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                                    <p className="text-sm drop-shadow-md">{msg}</p>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
         </body>

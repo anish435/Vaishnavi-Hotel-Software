@@ -1,11 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Room, Guest, CheckIn, Bill, RoomStatus, CheckoutRecord } from '@/types';
+import { Room, Guest, CheckIn, Bill, RoomStatus, CheckoutRecord, AdvanceBooking, CreditClearanceTransaction, RoomType } from '@/types';
 import { INITIAL_ROOMS } from './constants';
 import { addHours, parseISO, differenceInMinutes } from 'date-fns';
 import { db } from './firebase';
-import mockGuestsData from './mockGuests.json';
-import mockCheckoutsData from './mockCheckouts.json';
+import { SAMPLE_CHECKOUTS, SAMPLE_GUESTS } from './sampleData';
 import { collection, addDoc, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { generateUUID } from './utils';
 
@@ -16,7 +15,10 @@ interface AppState {
     checkIns: CheckIn[];
     bills: Bill[];
     checkouts: CheckoutRecord[];
+    advanceBookings: AdvanceBooking[];
+    creditClearances: CreditClearanceTransaction[];
     snoozedReminders: Record<string, number>;
+    extraGuestPrice: number;
 
     extendCheckOut: (checkInId: string, extensionHours: number) => void;
     snoozeReminder: (checkInId: string, untilTime: number) => void;
@@ -25,6 +27,8 @@ interface AppState {
     checkInRoom: (roomId: string, guest: Guest, checkInDetails: Omit<CheckIn, 'id' | 'roomId' | 'guestId' | 'status'>) => void;
     updateRoomStatus: (roomId: string, status: RoomStatus) => void;
     checkOutRoom: (room: Room, customCheckOutTime?: string, paymentPayload?: Partial<CheckoutRecord>) => void;
+    updateRoomTypeRent: (type: RoomType, newRent: number) => void;
+    updateExtraGuestPrice: (price: number) => void;
     resetStore: () => void;
     seedMockGuests: (guests: Guest[]) => void;
     seedMockCheckouts: () => void;
@@ -35,11 +39,14 @@ export const useAppStore = create<AppState>()(
         (set, get) => ({
             theme: 'dark',
             rooms: INITIAL_ROOMS,
-            guests: mockGuestsData as Guest[],
+            guests: SAMPLE_GUESTS,
             checkIns: [],
             bills: [],
-            checkouts: [],
+            checkouts: SAMPLE_CHECKOUTS,
+            advanceBookings: [],
+            creditClearances: [],
             snoozedReminders: {},
+            extraGuestPrice: 500,
 
             extendCheckOut: async (checkInId, extensionHours) => {
                 set((state) => {
@@ -96,15 +103,39 @@ export const useAppStore = create<AppState>()(
                 }
             },
 
-            resetStore: () => set({ rooms: INITIAL_ROOMS, guests: [], checkIns: [], bills: [], checkouts: [] }),
+            updateRoomTypeRent: (type, newRent) => {
+                set((state) => ({
+                    rooms: state.rooms.map((r) => r.type === type ? { ...r, baseRent: newRent } : r)
+                }));
+            },
+
+            updateExtraGuestPrice: (price) => {
+                set({ extraGuestPrice: price });
+            },
+
+            resetStore: () => set({
+                rooms: INITIAL_ROOMS,
+                guests: SAMPLE_GUESTS,
+                checkIns: [],
+                bills: [],
+                checkouts: SAMPLE_CHECKOUTS,
+                creditClearances: [],
+                advanceBookings: [],
+                snoozedReminders: {},
+                extraGuestPrice: 500,
+            }),
 
             checkInRoom: async (roomId, guest, checkInDetails) => {
                 // 1. Prepare Data
+                const state = get();
+                const existingGuest = state.guests.find(g => g.phone1 === guest.phone1);
+                const resolvedGuest = existingGuest ? { ...guest, id: existingGuest.id } : guest;
+
                 const checkInId = generateUUID();
                 const newCheckIn: CheckIn = {
                     id: checkInId,
                     roomId,
-                    guestId: guest.id,
+                    guestId: resolvedGuest.id,
                     status: 'ACTIVE',
                     ...checkInDetails,
                 };
@@ -119,12 +150,12 @@ export const useAppStore = create<AppState>()(
 
                 // 2. Local State Update
                 set((state) => {
-                    const existingGuestIndex = state.guests.findIndex(g => g.phone1 === guest.phone1);
-                    let updatedGuests = [...state.guests];
+                    const existingGuestIndex = state.guests.findIndex(g => g.id === resolvedGuest.id);
+                    const updatedGuests = [...state.guests];
                     if (existingGuestIndex >= 0) {
-                        updatedGuests[existingGuestIndex] = { ...guest, id: state.guests[existingGuestIndex].id };
+                        updatedGuests[existingGuestIndex] = resolvedGuest;
                     } else {
-                        updatedGuests.push(guest);
+                        updatedGuests.push(resolvedGuest);
                     }
 
                     const updatedRooms = state.rooms.map((r) => r.id === roomId ? { ...r, status: 'OCCUPIED' as RoomStatus } : r);
@@ -140,7 +171,7 @@ export const useAppStore = create<AppState>()(
                 // 3. Firebase Writes
                 try {
                     // Save Guest
-                    await setDoc(doc(db, 'guests', guest.id), guest);
+                    await setDoc(doc(db, 'guests', resolvedGuest.id), resolvedGuest);
 
                     // Save CheckIn
                     await setDoc(doc(db, 'checkins', newCheckIn.id), newCheckIn);
@@ -180,7 +211,7 @@ export const useAppStore = create<AppState>()(
                 }
 
                 const baseTotal = checkIn.rentPerDay * days;
-                const extraGuestTotal = (checkIn.extraGuests * 500) * days;
+                const extraGuestTotal = (checkIn.extraGuests * state.extraGuestPrice) * days;
 
                 const subTotal = baseTotal + extraGuestTotal;
                 const tax = checkIn.includeTax ? 0 : (subTotal * 0.05);
@@ -251,16 +282,52 @@ export const useAppStore = create<AppState>()(
             seedMockCheckouts: () => {
                 set((state) => {
                     const existingIds = new Set(state.checkouts.map(c => c.id));
-                    const toAdd = (mockCheckoutsData as CheckoutRecord[]).filter(c => !existingIds.has(c.id));
+                    const toAdd = SAMPLE_CHECKOUTS.filter(c => !existingIds.has(c.id));
                     return {
-                        checkouts: [...state.checkouts, ...toAdd]
+                        checkouts: [...state.checkouts, ...toAdd],
+                        guests: state.guests.length > 0 ? state.guests : SAMPLE_GUESTS,
                     };
                 });
             },
         }),
         {
-            name: 'hms-storage-v4',
-            version: 1,
+            name: 'hms-storage-v5',
+            version: 2,
+            migrate: (persistedState: unknown, version) => {
+                const state = persistedState as Partial<AppState> | undefined;
+
+                if (!state) {
+                    return {
+                        theme: 'dark',
+                        rooms: INITIAL_ROOMS,
+                        guests: SAMPLE_GUESTS,
+                        checkIns: [],
+                        bills: [],
+                        checkouts: SAMPLE_CHECKOUTS,
+                        advanceBookings: [],
+                        creditClearances: [],
+                        snoozedReminders: {},
+                        extraGuestPrice: 500,
+                    };
+                }
+
+                if (version < 2) {
+                    return {
+                        ...state,
+                        guests: SAMPLE_GUESTS,
+                        checkouts: SAMPLE_CHECKOUTS,
+                        checkIns: state.checkIns ?? [],
+                        bills: state.bills ?? [],
+                        rooms: state.rooms ?? INITIAL_ROOMS,
+                        advanceBookings: state.advanceBookings ?? [],
+                        creditClearances: state.creditClearances ?? [],
+                        snoozedReminders: state.snoozedReminders ?? {},
+                        extraGuestPrice: state.extraGuestPrice ?? 500,
+                    };
+                }
+
+                return state as AppState;
+            },
         }
     )
 );
