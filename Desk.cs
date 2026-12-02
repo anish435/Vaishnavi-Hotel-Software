@@ -14,15 +14,23 @@ internal partial class Desk : Window {
     string page="Room board"; Action refresh; readonly TextBlock status=new TextBlock();
     static readonly string[] Modes={"Cash","UPI","Card","Bank transfer"};
     [STAThread] public static void Main(string[] args){
-        if(args.Length==2 && args[0]=="--verify"){ Verification.Run(args[1]); return; }
+        if(args.Length==2 && args[0]=="--verify"){ Verification.Run(args[1]); Desk.CheckScreens(args[1]); return; }
         using(var mutex=new System.Threading.Mutex(true,"Local\\VaishnaviInnDesk",out bool first)){
             if(!first){MessageBox.Show("Vaishnavi Inn is already open.");return;}
-            var app=new Application(); app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,"Vaishnavi Inn");e.Handled=true;};
+            var app=CreateApplication();
+            app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,"Vaishnavi Inn");e.Handled=true;};
             var desk=new Desk();app.Run(desk);
         }
     }
-    internal Desk(){
-        folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VaishnaviInn");
+    static Application CreateApplication(){
+#pragma warning disable WPF0001 // Opt into the .NET 10 Fluent dark theme.
+        var app=new Application{ThemeMode=ThemeMode.Dark};
+#pragma warning restore WPF0001
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary{Source=new Uri("/VaishnaviInn;component/DeskStyles.xaml",UriKind.Relative)});
+        return app;
+    }
+    internal Desk(string dataFolder=null){
+        folder=dataFolder??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VaishnaviInn");
         Directory.CreateDirectory(folder);OpenDatabase();Title="Vaishnavi Inn";Width=1230;Height=820;MinWidth=800;MinHeight=560;Background=Base;Foreground=Ink;FontFamily=new FontFamily("Segoe UI");FontSize=14;
         var layout=new DockPanel();Content=layout;var nav=new StackPanel{Width=196,Background=ColorBrush("#E51C2531")};DockPanel.SetDock(nav,Dock.Left);layout.Children.Add(nav);
         nav.Children.Add(Label("Vaishnavi Inn",23,Ink));nav.Children.Add(Label("FRONT DESK",11,Sub));
