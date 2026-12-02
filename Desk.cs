@@ -38,7 +38,7 @@ internal partial class Desk : Window {
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,Margin=new Thickness(9,8,9,6),TextWrapping=TextWrapping.Wrap};}
     static Button Button(string s,Action action){var b=new Button{Content=s,Background=Panel,Foreground=Ink,BorderBrush=ColorBrush("#39485B"),Padding=new Thickness(12,7,12,7),Margin=new Thickness(4),HorizontalContentAlignment=HorizontalAlignment.Left};b.Click+=(o,e)=>Guard(action);return b;}
     static void Guard(Action a){try{a();}catch(Exception ex){MessageBox.Show(ex.Message,"Vaishnavi Inn",MessageBoxButton.OK,MessageBoxImage.Information);}}
-    void ShowPage(string name){page=name;content.Children.Clear();content.Children.Add(Label(name,30,Ink));refresh=()=>ShowPage(page);
+    void ShowPage(string name){if(name=="Data & settings" && page!=name && !AdminAccess())return;page=name;content.Children.Clear();content.Children.Add(Label(name,30,Ink));refresh=()=>ShowPage(page);
         switch(name){case "Room board":Rooms();break;case "Reservations":Reservations();break;case "Guests":Guests();break;case "Payments":Payments();break;case "Invoices":Invoices();break;case "Drinks & stock":Products();break;case "Reports":Reports();break;default:Settings();break;}
     }
     void Actions(params Button[] buttons){var bar=new WrapPanel();foreach(var b in buttons)bar.Children.Add(b);content.Children.Add(bar);}
