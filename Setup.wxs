@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Vaishnavi Inn" Language="1033" Version="1.0.0" Manufacturer="Vaishnavi Inn" UpgradeCode="64D2E186-9031-4B46-B9A6-0E4916827CA6">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder"><Directory Id="AppsDir" Name="Programs"><Directory Id="INSTALLDIR" Name="Vaishnavi Inn">
+        <Component Id="Program" Guid="47105C20-1837-4847-8AF0-47D2D9B75401" Win64="yes">
+          <File Id="HotelExe" Source="$(var.AppExe)" KeyPath="yes"/>
+        </Component>
+      </Directory></Directory></Directory>
+      <Directory Id="ProgramMenuFolder"><Component Id="Menu" Guid="79B869C0-5879-464C-A08B-050039E0877B" Win64="yes">
+        <Shortcut Id="StartMenuLink" Name="Vaishnavi Inn" Target="[INSTALLDIR]VaishnaviInn.exe" WorkingDirectory="INSTALLDIR"/>
+        <RegistryValue Root="HKCU" Key="Software\VaishnaviInn\Installer" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+      </Component></Directory>
+    </Directory>
+    <Feature Id="Application" Title="Hotel management" Level="1"><ComponentRef Id="Program"/><ComponentRef Id="Menu"/></Feature>
+  </Product>
+</Wix>
