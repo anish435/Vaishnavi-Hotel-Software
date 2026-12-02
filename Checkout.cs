@@ -19,7 +19,7 @@ internal partial class Desk {
         var doc=new FlowDocument{FontFamily=new FontFamily("Segoe UI"),FontSize=14,Foreground=Brushes.Black,Background=Brushes.White,PagePadding=new Thickness(35),ColumnWidth=990};
         Action<string,double> line=(s,size)=>doc.Blocks.Add(new Paragraph(new Run(s)){FontSize=size});
         line("VAISHNAVI INN",25);line("Rajahmundry · Invoice "+id.ToString("D6"),16);
-        string issuer=db.One("SELECT value FROM settings WHERE key='issuer'");if(issuer!="")line(issuer,13);
+        string issuer=r["issuer"].ToString();if(issuer!="")line(issuer,13);
         line(r["name"]+"   ·   Room "+r["room"],16);line(r["arrival"]+"   —   "+r["issued"],13);
         line("Room rent     "+r["days"]+" day(s) × ₹"+Hotel.Money(long.Parse(r["rate"].ToString()))+"     ₹"+Hotel.Money(long.Parse(r["rent"].ToString())),14);
         line("GST ("+r["ratepercent"]+"%)     ₹"+Hotel.Money(long.Parse(r["tax"].ToString())),14);

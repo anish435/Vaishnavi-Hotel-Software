@@ -68,7 +68,7 @@ internal sealed class Hotel {
         Db.Atomic(delegate{
             long[] q=Quote(id,end);
             if(q[6]!=0)Payment(id,q[6],mode);
-            Db.Run("INSERT INTO invoices(booking,issued,days,rent,tax,extras,total) VALUES("+id+","+Database.Q(Date(end))+","+string.Join(",",q.Take(5))+")");
+            Db.Run("INSERT INTO invoices(booking,issued,days,rent,tax,extras,total,issuer) VALUES("+id+","+Database.Q(Date(end))+","+string.Join(",",q.Take(5))+",coalesce((SELECT value FROM settings WHERE key='issuer'),''))");
             invoice=int.Parse(Db.One("SELECT last_insert_rowid()"));
             Db.Run("UPDATE bookings SET state='Checked out',departure="+Database.Q(Date(end))+" WHERE id="+id);
         });return invoice;

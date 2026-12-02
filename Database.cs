@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY,booking INTEGER REFERENC
 CREATE TABLE IF NOT EXISTS invoices(id INTEGER PRIMARY KEY,booking INTEGER UNIQUE REFERENCES bookings,issued TEXT,days INTEGER,rent INTEGER,tax INTEGER,extras INTEGER,total INTEGER);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
 INSERT OR IGNORE INTO settings VALUES('grace','120'),('tax','5');");
+            if(One("SELECT name FROM pragma_table_info('invoices') WHERE name='issuer'")=="")
+                Run("ALTER TABLE invoices ADD COLUMN issuer TEXT NOT NULL DEFAULT ''");
             for(int floor=1;floor<=4;floor++) for(int i=1;i<=5;i++){
                 string category=i==5?"Single":(i==2||i==3?"Premium":"Executive");
                 Run("INSERT OR IGNORE INTO rooms(num,category,rate) VALUES("+ (floor*100+i)+","+Q(category)+","+(i==5?150000:category=="Premium"?250000:200000)+")");
