@@ -12,7 +12,7 @@ internal partial class Desk {
         var picker=new OpenFolderDialog{Title="Choose the monthly backup folder"};if(picker.ShowDialog()!=true)return;
         var f=Ask("Protect backups",new Field("Recovery passphrase (12+ characters)"),new Field("Confirm passphrase"));if(f==null)return;
         if(f[0].Length<12||f[0]!=f[1])throw new Exception("Enter matching passphrases of at least 12 characters.");
-        string temp=ConfigPath+".new";File.WriteAllBytes(temp,ProtectedData.Protect(Encoding.UTF8.GetBytes(picker.FolderName+"\n"+f[0]),null,DataProtectionScope.CurrentUser));File.Move(temp,ConfigPath,true);CheckMonthly();
+        string temp=ConfigPath+".new";File.WriteAllBytes(temp,ProtectedData.Protect(Encoding.UTF8.GetBytes(picker.FolderName+"\n"+f[0]),null,DataProtectionScope.CurrentUser));File.Move(temp,ConfigPath,true);CheckMonthly();RegisterMonthlyTask();
     }
     void CheckMonthly(){if(!File.Exists(ConfigPath)){status.Text="Monthly backups · choose a destination in Data & settings";return;}CreateBackup(true);}
     async void CreateBackup(bool monthly){

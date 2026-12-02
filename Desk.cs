@@ -14,6 +14,7 @@ internal partial class Desk : Window {
     string page="Room board"; Action refresh; readonly TextBlock status=new TextBlock();
     static readonly string[] Modes={"Cash","UPI","Card","Bank transfer"};
     [STAThread] public static void Main(string[] args){
+        if(args.Length==1 && args[0]=="--backup-due"){try{ScheduledBackup();}catch{Environment.ExitCode=1;}return;}
         if(args.Length==2 && args[0]=="--verify"){ Verification.Run(args[1]); Desk.CheckScreens(args[1]); return; }
         using(var mutex=new System.Threading.Mutex(true,"Local\\VaishnaviInnDesk",out bool first)){
             if(!first){MessageBox.Show("Vaishnavi Inn is already open.");return;}
